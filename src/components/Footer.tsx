@@ -1,8 +1,24 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Facebook, Instagram, Twitter, Phone, Mail, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+
 const Footer = () => {
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    toast({
+      title: "Subscribed!",
+      description: "Thank you for subscribing. We'll keep you posted on new recipes and offers.",
+    });
+    setEmail("");
+  };
+
   return <footer className="bg-[#5C2A12] text-white">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -56,12 +72,19 @@ const Footer = () => {
             <p className="text-sm mb-4">
               Subscribe to our newsletter for recipes and special offers.
             </p>
-            <div className="flex">
-              <Input type="email" placeholder="Your email" className="bg-white text-black rounded-r-none" />
-              <Button className="rounded-l-none bg-[8b4513] bg-[#8b4513]">
+            <form onSubmit={handleSubscribe} className="flex">
+              <Input
+                type="email"
+                placeholder="Your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="bg-white text-black rounded-r-none"
+                required
+              />
+              <Button type="submit" className="rounded-l-none bg-[#8b4513] hover:bg-[#7a3c10]">
                 Subscribe
               </Button>
-            </div>
+            </form>
           </div>
         </div>
         

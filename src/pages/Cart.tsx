@@ -25,7 +25,6 @@ const Cart = () => {
   const [paymentProcessing, setPaymentProcessing] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [activeTab, setActiveTab] = useState("cart");
-  const [paymentTimeout, setPaymentTimeout] = useState<number | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"upi" | "bank" | "razorpay" | null>("upi");
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [razorpayOrderData, setRazorpayOrderData] = useState<any>(null);
@@ -118,13 +117,6 @@ const Cart = () => {
     setSelectedPaymentMethod("upi");
     setShowQrCode(true);
     setPaymentError(null);
-
-    // Set a timer to automatically detect "payment" after 10 seconds for demonstration
-    const timeout = window.setTimeout(() => {
-      handlePaymentSuccess();
-    }, 10000);
-
-    setPaymentTimeout(timeout);
   };
 
   const handleBankTransfer = () => {
@@ -133,13 +125,6 @@ const Cart = () => {
     setSelectedPaymentMethod("bank");
     setShowQrCode(true);
     setPaymentError(null);
-
-    // Set a timer for demonstration
-    const timeout = window.setTimeout(() => {
-      handlePaymentSuccess();
-    }, 10000);
-
-    setPaymentTimeout(timeout);
   };
 
   const handleRazorpayPayment = async () => {
@@ -291,13 +276,6 @@ const Cart = () => {
   };
 
   const handlePaymentSuccess = () => {
-    // Clear the timeout if it exists
-    if (paymentTimeout) {
-      clearTimeout(paymentTimeout);
-      setPaymentTimeout(null);
-    }
-
-    // Process the order based on selected payment method
     processOrder(selectedPaymentMethod || "upi");
   };
 
@@ -398,13 +376,24 @@ const Cart = () => {
     if (selectedPaymentMethod === "upi") {
       return (
         <>
-          <UpiQrCode 
-            amount={calculateTotal()} 
-            upiId="9963763160@ptsbi" 
+          <UpiQrCode
+            amount={calculateTotal()}
+            upiId="9963763160@ptsbi"
           />
-          <div className="mt-6 text-center text-sm text-gray-500">
-            <p>After payment, you'll receive a confirmation on WhatsApp.</p>
-            <p className="text-xs text-gray-400 mt-1">(Payment will be auto-detected in a few seconds for demo purposes)</p>
+          <div className="mt-6 space-y-3">
+            <p className="text-sm text-gray-500 text-center">
+              Scan the QR code and complete the payment, then click the button below.
+            </p>
+            <Button
+              className="w-full bg-green-600 hover:bg-green-700"
+              onClick={handlePaymentSuccess}
+              disabled={paymentProcessing}
+            >
+              {paymentProcessing ? "Processing..." : "I've Paid — Confirm Order"}
+            </Button>
+            <p className="text-xs text-gray-400 text-center">
+              After confirming, you'll receive order details on your WhatsApp number.
+            </p>
           </div>
         </>
       );
@@ -412,22 +401,38 @@ const Cart = () => {
 
     if (selectedPaymentMethod === "bank") {
       return (
-        <div className="text-center space-y-4">
+        <div className="space-y-4">
           <div className="bg-white p-4 rounded-md shadow-sm border">
             <h3 className="font-medium text-lg mb-3">Bank Transfer Details</h3>
-            <div className="text-left space-y-2">
+            <div className="text-left space-y-2 text-sm">
               <p><span className="font-medium">Account Name:</span> Krishpa Homemade Pickles</p>
-              <p><span className="font-medium">Account Number:</span> 123456789012</p>
-              <p><span className="font-medium">IFSC Code:</span> SBIN0001234</p>
-              <p><span className="font-medium">Bank Name:</span> State Bank of India</p>
+              <p><span className="font-medium">Account Number:</span> 9963763160</p>
+              <p><span className="font-medium">Bank / UPI:</span> PhonePe / Google Pay / any UPI</p>
+              <p><span className="font-medium">UPI ID:</span> 9963763160@ptsbi</p>
               <p><span className="font-medium">Amount:</span> ₹{calculateTotal().toFixed(2)}</p>
             </div>
           </div>
-          <div className="text-center text-sm text-gray-500">
-            <p>Please use your name as reference in the transaction.</p>
-            <p>After payment, you'll receive a confirmation on WhatsApp.</p>
-            <p className="text-xs text-gray-400 mt-1">(Payment will be auto-detected in a few seconds for demo purposes)</p>
-          </div>
+          <p className="text-sm text-gray-600 text-center">
+            Please use your name as the payment reference. For exact NEFT/IMPS bank details,
+            <a
+              href="https://wa.me/919347445411?text=Hi%2C%20I%20would%20like%20the%20bank%20details%20to%20transfer%20payment%20for%20my%20Krishpa%20order."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-green-600 underline ml-1"
+            >
+              contact us on WhatsApp
+            </a>.
+          </p>
+          <Button
+            className="w-full bg-green-600 hover:bg-green-700"
+            onClick={handlePaymentSuccess}
+            disabled={paymentProcessing}
+          >
+            {paymentProcessing ? "Processing..." : "I've Transferred — Confirm Order"}
+          </Button>
+          <p className="text-xs text-gray-400 text-center">
+            After confirming, you'll receive order details on your WhatsApp number.
+          </p>
         </div>
       );
     }
@@ -590,11 +595,11 @@ const Cart = () => {
 
                   {/* Free Sample Selection */}
 <div className="bg-white p-4 rounded-lg shadow-sm mt-4">
-  <h3 className="font-medium text-gray-800 mb-3">Free Sample with Your Order Worth more than ₹169 /-</h3>
+  <h3 className="font-medium text-gray-800 mb-3">Free Sample with Orders Above ₹1499</h3>
 
   {calculateSubtotal() < 1499 ? (
     <p className="text-sm text-yellow-600 mb-3">
-      Add ₹{1500 - calculateSubtotal()} more to unlock a free sample with your order.
+      Add ₹{(1499 - calculateSubtotal()).toFixed(2)} more to unlock a free sample with your order.
     </p>
   ) : (
     <p className="text-sm text-gray-600 mb-3">

@@ -12,6 +12,7 @@ import FAQ from "./pages/FAQ";
 import International from "./pages/International";
 import Cart from "./pages/Cart";
 import NotFound from "./pages/NotFound";
+import Admin from "./pages/Admin";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CartProvider } from "./context/CartContext";
 
@@ -35,6 +36,7 @@ const App = () => {
               <Route path="/faq" element={<FAQ />} />
               <Route path="/international" element={<International />} />
               <Route path="/cart" element={<Cart />} />
+              <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </TooltipProvider>

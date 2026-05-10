@@ -16,7 +16,7 @@ serve(async (req) => {
   try {
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? ""
     );
     
     const { orderData } = await req.json();
@@ -45,84 +45,29 @@ serve(async (req) => {
       throw new Error(`Error creating order: ${orderError.message}`);
     }
 
-    // Create WhatsApp notification record for customer
-    const customerWhatsappMessage = `Thank you for your order, ${orderData.user_name}! Your order #${order.id.substring(0, 8)} for ₹${orderData.total_amount} has been confirmed. We will update you when it ships.`;
-    
-    await supabaseClient
-      .from("notifications")
-      .insert({
+    // Queue notifications — wrapped in try/catch so they never block the order response
+    try {
+      const customerMsg = `Thank you for your order, ${orderData.user_name}! Your order #${order.id.substring(0, 8)} for ₹${orderData.total_amount} has been confirmed. We will update you when it ships.`;
+      await supabaseClient.from("notifications").insert({
         order_id: order.id,
         type: "whatsapp",
-        recipient: "customer",
-        status: "pending", 
-        message: customerWhatsappMessage
+        status: "pending",
+        message: customerMsg
       });
 
-    // Create WhatsApp notification for store owner with delivery details
-    const formattedAddress = `${orderData.shipping_address.streetAddress || orderData.shipping_address.address}, 
-    ${orderData.shipping_address.city}, ${orderData.shipping_address.state}, 
-    ${orderData.shipping_address.pincode || orderData.shipping_address.zipCode}`;
-
-    const storeOwnerWhatsappMessage = `
-      New Order #${order.id.substring(0, 8)}
-      
-      Customer: ${orderData.user_name}
-      Phone: ${orderData.user_phone}
-      Amount: ₹${orderData.total_amount}
-      Payment Method: ${orderData.payment_method || "upi"}
-      
-      Shipping to:
-      ${formattedAddress}
-      
-      Items:
-      ${orderData.items.map(item => `${item.quantity}x ${item.name} (${item.weight}) - ₹${item.price * item.quantity}`).join('\n')}
-    `;
-    
-    await supabaseClient
-      .from("notifications")
-      .insert({
+      const formattedAddress = `${orderData.shipping_address.streetAddress || orderData.shipping_address.address || ""}, ${orderData.shipping_address.city}, ${orderData.shipping_address.state}, ${orderData.shipping_address.pincode || orderData.shipping_address.zipCode || ""}`;
+      const ownerMsg = `New Order #${order.id.substring(0, 8)}\nCustomer: ${orderData.user_name}\nPhone: ${orderData.user_phone}\nAmount: ₹${orderData.total_amount}\nPayment: ${orderData.payment_method || "upi"}\nShip to: ${formattedAddress}\nItems:\n${orderData.items.map((item: any) => `${item.quantity}x ${item.name} (${item.weight}) - ₹${item.price * item.quantity}`).join('\n')}`;
+      await supabaseClient.from("notifications").insert({
         order_id: order.id,
         type: "whatsapp",
-        recipient: "owner",
-        status: "pending", 
-        message: storeOwnerWhatsappMessage
+        status: "pending",
+        message: ownerMsg
       });
+    } catch (notifError) {
+      console.warn("Notification queue failed (non-fatal):", notifError);
+    }
 
-    // Create email notification record
-    const emailSubject = `New Order #${order.id.substring(0, 8)} Received`;
-    const emailBody = `
-      New order received:
-      
-      Order ID: ${order.id}
-      Customer: ${orderData.user_name}
-      Phone: ${orderData.user_phone}
-      Email: ${orderData.user_email || 'Not provided'}
-      Amount: ₹${orderData.total_amount}
-      Payment Method: ${orderData.payment_method || "upi"}
-      
-      Shipping Address:
-      ${JSON.stringify(orderData.shipping_address, null, 2)}
-      
-      Items:
-      ${JSON.stringify(orderData.items, null, 2)}
-    `;
-    
-    await supabaseClient
-      .from("notifications")
-      .insert({
-        order_id: order.id,
-        type: "email",
-        recipient: "owner",
-        status: "pending", 
-        message: emailBody
-      });
-
-    // In a production environment, you would call WhatsApp and Email APIs here
-    // For now, we just simulate success
     console.log(`Order created: ${order.id}`);
-    console.log(`WhatsApp message queued for customer: ${orderData.user_phone}`);
-    console.log(`WhatsApp message queued for store owner with delivery details`);
-    console.log(`Email notification queued for store owner`);
 
     return new Response(
       JSON.stringify({

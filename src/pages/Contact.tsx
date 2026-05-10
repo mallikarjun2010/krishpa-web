@@ -23,16 +23,18 @@ const Contact = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const whatsappText = encodeURIComponent(
+      `Hi, I'm ${formData.name}${formData.phone ? ` (${formData.phone})` : ""}.\n\n${formData.message}\n\nReply to: ${formData.email || "no email provided"}`
+    );
+    window.open(`https://wa.me/919347445411?text=${whatsappText}`, "_blank");
+
     toast({
-      title: "Message Sent",
-      description: "Thank you for reaching out! We'll get back to you soon.",
+      title: "Redirecting to WhatsApp",
+      description: "Your message has been opened in WhatsApp. Please send it to reach us.",
     });
-    setFormData({
-      name: "",
-      email: "",
-      phone: "",
-      message: ""
-    });
+
+    setFormData({ name: "", email: "", phone: "", message: "" });
   };
 
   return (
@@ -74,10 +76,9 @@ const Contact = () => {
                 <div className="flex items-start">
                   <MapPin className="h-5 w-5 text-primary mr-3 mt-0.5" />
                   <div>
-                    <h3 className="font-medium">Address</h3>
+                    <h3 className="font-medium">Location</h3>
                     <p className="text-gray-600">
-                      123 Pickle Lane, Jubilee Hills,<br />
-                      Hyderabad, Telangana 500033
+                      Hyderabad, Telangana, India
                     </p>
                   </div>
                 </div>
@@ -196,8 +197,8 @@ const Contact = () => {
                   />
                 </div>
                 
-                <Button type="submit" className="w-full bg-primary hover:bg-primary/90">
-                  Send Message
+                <Button type="submit" className="w-full bg-green-600 hover:bg-green-700">
+                  Send via WhatsApp
                 </Button>
               </form>
             </div>

@@ -49,9 +49,15 @@ const RazorpayCheckout: React.FC<RazorpayCheckoutProps> = ({
       return;
     }
 
+    const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
+    if (!razorpayKey) {
+      onPaymentError("Razorpay is not configured. Please use UPI or Bank Transfer instead.");
+      return;
+    }
+
     try {
       const options = {
-        key: "rzp_test_YOUR_TEST_KEY", // Replace with your actual test key
+        key: razorpayKey,
         amount: orderData.amount * 100, // Amount in paise
         currency: "INR",
         name: "Krishpa Homemade Pickles",
